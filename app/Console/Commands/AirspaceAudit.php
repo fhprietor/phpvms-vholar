@@ -332,6 +332,9 @@ class AirspaceAudit extends Command
         $last = null;
         $min = INF;
 
+        $floor = $this->feet((string) ($area['lower'] ?? ''));
+        $ceiling = $this->feet((string) ($area['upper'] ?? ''));
+
         foreach ($samples as $s) {
             $isIn = false;
 
@@ -341,6 +344,13 @@ class AirspaceAudit extends Command
                     break;
                 }
                 $min = min($min, $this->distToRing($s['lat'], $s['lon'], $ring));
+            }
+
+            // La incursion exige estar dentro del VOLUMEN: entre el suelo y el techo
+            // del area. Sin esto, un vuelo a FL376 marcaba SKR11 (techo FL190).
+            if ($isIn) {
+                $isIn = ($floor === null || $s['alt'] >= $floor)
+                    && ($ceiling === null || $s['alt'] <= $ceiling);
             }
 
             if ($isIn) {
@@ -403,6 +413,25 @@ class AirspaceAudit extends Command
     }
 
     // ---------------------------------------------------------------- cache
+
+    private function feet(string $display): ?int
+    {
+        $display = strtoupper(trim($display));
+
+        if ($display === '' || str_contains($display, 'GND') || str_contains($display, 'SFC') || str_contains($display, 'UNL')) {
+            return null;
+        }
+
+        if (preg_match('/FL\s*(\d{2,3})/', $display, $m)) {
+            return ((int) $m[1]) * 100;
+        }
+
+        if (preg_match('/(\d{3,6})/', $display, $m)) {
+            return (int) $m[1];
+        }
+
+        return null;
+    }
 
     private function loadCache(): void
     {

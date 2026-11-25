@@ -113,3 +113,46 @@ del AIP, no con el centro del área.
 - **VHR863** (SKBO–KATL, 16-nov): marcado como «RESTRICTED SKR11» y sancionado.
   A FL376 estaba **por encima de FL190**, el techo real del área. **La sanción
   no se sostiene** por el dato vertical, con independencia de la geometría.
+
+---
+
+## Resolución (2026-11-25)
+
+El equipo de **NavData** corrigió el índice el mismo día: SKP32 (círculo oficial),
+SKR11, SKR9, SKP35 y SKD36, añadió las 15 áreas que faltaban (con geometría de
+ENR 6.2), dio de baja SKD38 y verificó SKP30 (estaba 0,92 NM al suroeste de TOL),
+SKP31, SKR19, SKR25 y SKR39. SKP28 ya era correcto.
+
+**Verificación nuestra:**
+
+1. Caché refrescada desde la API (768 celdas, 2.662 áreas).
+2. `php artisan phpvms:airspace-validate` → **0 discrepancias de 40 entradas**
+   del AIP (incluidas las variantes SKR5 NORTE/CORREDOR, ya mapeadas).
+3. `config/airspace_overrides.php` **vaciado**: vuelve a mandar NavData como
+   única fuente. El mecanismo queda disponible para otros países.
+4. Informe del VHR7262 regenerado sin parches → **no reproducida** (0 muestras).
+
+### Reauditoría de los 10 PIREPs marcados por el cliente
+
+| Vuelo | Resultado con datos corregidos |
+|---|---|
+| **863** SKBO–KATL | **Sin intrusión** (SKR11 a FL376 > FL190; lo más cerca, SKP35 a 0,6 NM) |
+| **7281** SKSM–SKBO | **Sin intrusión** (SKR11 a 0,3 NM del borde) |
+| **630** KEWR–SKBO | **Sin intrusión** (SKR11 a 1,7 NM) |
+| **8055** SKBQ–SKCL | **Sin intrusión** (SKP32 era falso positivo; SKR24 a 1,2 NM) |
+| **904** LPPT–OTHH | **Dentro de OER41** (8 muestras, Restricted) |
+| **904** SKRG–LPPT | **Dentro de LP-R42B SINTRA** (5 muestras, Restricted) |
+| **35CH** UAAA–VIAR | **Dentro de OPP249A** (13) y **OPP215** (5), Prohibited |
+| **76** LIRF–SKBO | Danger SVD2522/Solenzara (advertencia) + Restricted LP-TRA54, LER71; Prohibited Torrejón (1) |
+| **10CH** EYKA–LPPR | Danger LF-D18A5/Groix + Restricted LP-R24C, LF-R13C |
+| **679** LIRF–SKCG | Danger Solenzara + Restricted Salamanca; Prohibited Torrejón (1) |
+
+**Consecuencia:** los cuatro casos colombianos (SKR11/SKP32) eran **falsos
+positivos por datos** y las sanciones deben revisarse. Los vuelos
+internacionales sí tienen incursiones reales en áreas Restricted/Prohibited; en
+varios, lo que marcó el cliente era un área **Danger** (advertencia, no
+incumplimiento), pero la auditoría encuentra además áreas Restricted/Prohibited.
+
+**Pendiente en el cliente:** vmsOpenAcars usa una copia local de NavData
+(`source=local`); hasta que la refresque seguirá avisando de SKR11/SKP32 en
+falso. La corrección del servicio ya está hecha.

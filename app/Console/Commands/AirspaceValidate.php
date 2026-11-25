@@ -40,7 +40,9 @@ class AirspaceValidate extends Command
         'SKP35' => ['GND', '12000 FT AMSL'],
         'SKP48' => ['GND', '12500 FT AMSL'],
         'SKR1'  => ['500 FT AMSL', '3500 FT AMSL'],
-        'SKR5'  => ['GND', '8000 FT AMSL'],
+        'SKR5'  => ['GND', '8000 FT AMSL'],          // SUR (fila del resumen)
+        'SKR5 NORTE'    => ['GND', '6500 FT AMSL'],  // carta ENR 5.1-16
+        'SKR5 CORREDOR' => ['GND', '5000 FT AMSL'],  // carta ENR 5.1-16
         'SKR6'  => ['GND', '17500 FT AGL'],
         'SKR7'  => ['9000 FT AMSL', 'FL190'],
         'SKR8'  => ['GND', '7000 FT AMSL'],
@@ -78,52 +80,48 @@ class AirspaceValidate extends Command
         }
 
         $cache = json_decode((string) File::get($file), true);
-        $navdata = [];
+        $areas = [];
 
         foreach (($cache['areas'] ?? []) as $name => $area) {
-            if (!str_starts_with(strtoupper($name), 'SK')) {
-                continue;
-            }
-
-            $code = preg_match('/^(SK[A-Z]\d+)/', strtoupper($name), $m) ? $m[1] : null;
-
-            if ($code !== null) {
-                $navdata[$code][] = ['name' => $name, 'lower' => $area['lower'] ?? '', 'upper' => $area['upper'] ?? ''];
+            if (str_starts_with(strtoupper($name), 'SK')) {
+                $areas[] = ['name' => $name, 'lower' => $area['lower'] ?? '', 'upper' => $area['upper'] ?? ''];
             }
         }
 
         $rows = [];
         $issues = 0;
+        $used = [];
 
-        foreach (self::AIP as $code => [$aipLower, $aipUpper]) {
-            if (!isset($navdata[$code])) {
-                $rows[] = [$code, $aipLower.' / '.$aipUpper, '—', 'FALTA EN NAVDATA'];
+        foreach ($areas as $area) {
+            $key = $this->aipKeyFor($area['name']);
+
+            if ($key === null) {
+                $rows[] = [$area['name'], '—', trim($area['lower'].' / '.$area['upper']), 'EXTRA (no en AIP)'];
                 $issues++;
 
                 continue;
             }
 
-            foreach ($navdata[$code] as $area) {
-                $ok = $this->feet($area['lower']) === $this->feet($aipLower)
-                    && $this->feet($area['upper']) === $this->feet($aipUpper);
+            $used[$key] = true;
+            [$aipLower, $aipUpper] = self::AIP[$key];
+            $ok = $this->feet($area['lower']) === $this->feet($aipLower)
+                && $this->feet($area['upper']) === $this->feet($aipUpper);
 
-                $state = $ok ? 'OK' : 'DIFERENTE';
+            if (!$ok) {
+                $issues++;
+            }
 
-                if (!$ok) {
-                    $issues++;
-                }
+            $rows[] = [$area['name'], $aipLower.' / '.$aipUpper, trim($area['lower'].' / '.$area['upper']), $ok ? 'OK' : 'DIFERENTE'];
+        }
 
-                $rows[] = [$code, $aipLower.' / '.$aipUpper, trim($area['lower'].' / '.$area['upper']), $state];
+        foreach (self::AIP as $code => [$aipLower, $aipUpper]) {
+            if (!isset($used[$code])) {
+                $rows[] = [$code, $aipLower.' / '.$aipUpper, '—', 'FALTA EN NAVDATA'];
+                $issues++;
             }
         }
 
-        foreach ($navdata as $code => $areas) {
-            if (!isset(self::AIP[$code])) {
-                foreach ($areas as $area) {
-                    $rows[] = [$code, '—', trim($area['lower'].' / '.$area['upper']), 'EXTRA (no en AIP)'];
-                }
-            }
-        }
+        usort($rows, fn ($a, $b) => strcmp($a[0], $b[0]));
 
         if ($this->option('json')) {
             $this->line(json_encode(['rows' => $rows, 'issues' => $issues], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
@@ -132,9 +130,30 @@ class AirspaceValidate extends Command
         }
 
         $this->table(['Área', 'AIP ENR 5.1', 'NavData', 'Estado'], $rows);
-        $this->line(sprintf('%d discrepancias de %d áreas del AIP', $issues, count(self::AIP)));
+        $this->line(sprintf('%d discrepancias de %d entradas del AIP', $issues, count(self::AIP)));
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Clave del AIP que corresponde al area: la coincidencia de prefijo mas larga.
+     */
+    private function aipKeyFor(string $name): ?string
+    {
+        $name = strtoupper($name);
+        $best = null;
+
+        foreach (array_keys(self::AIP) as $key) {
+            // El nombre puede seguir con espacio, barra, guion... pero no con otro
+            // digito o letra (SKR5 no debe casar con SKR50).
+            if ($name === $key || preg_match('/^'.preg_quote($key, '/').'(?![A-Z0-9])/', $name)) {
+                if ($best === null || strlen($key) > strlen($best)) {
+                    $best = $key;
+                }
+            }
+        }
+
+        return $best;
     }
 
     private function feet(string $display): ?int
