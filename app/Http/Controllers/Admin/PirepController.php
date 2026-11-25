@@ -353,28 +353,49 @@ class PirepController extends Controller
         Log::info('PIREP state update call', [$request->toArray()]);
 
         $pirep = $this->pirepRepo->findWithoutFail($request->id);
+        $self_approval_blocked = false;
+
         if ($request->isMethod('post')) {
-            // Save comment BEFORE changeState so the notification email includes it
-            $admin_comment = trim($request->post('admin_comment', ''));
-            if ($admin_comment !== '') {
-                (new PirepComment([
+            $new_status = (int) $request->post('new_status');
+
+            // Segregacion de funciones: nadie aprueba su propio vuelo, sea admin o no.
+            // Solo bloquea ACEPTAR (aprobar); rechazar el vuelo propio no da ninguna
+            // ventaja. La auto-aprobacion del sistema (rango del piloto en
+            // PirepService::submit y la del ACARS) no pasa por aqui, asi que no se ve
+            // afectada.
+            if ($new_status === PirepState::ACCEPTED && $pirep->user_id === Auth::id()) {
+                Log::warning('PIREP self-approval blocked', [
                     'pirep_id' => $pirep->id,
                     'user_id'  => Auth::id(),
-                    'comment'  => $admin_comment,
-                ]))->save();
-            }
+                ]);
 
-            $new_status = (int) $request->post('new_status');
-            $pirep = $this->pirepSvc->changeState($pirep, $new_status);
+                $self_approval_blocked = true;
+            } else {
+                // Save comment BEFORE changeState so the notification email includes it
+                $admin_comment = trim($request->post('admin_comment', ''));
+                if ($admin_comment !== '') {
+                    (new PirepComment([
+                        'pirep_id' => $pirep->id,
+                        'user_id'  => Auth::id(),
+                        'comment'  => $admin_comment,
+                    ]))->save();
+                }
 
-            if (in_array($new_status, [PirepState::ACCEPTED, PirepState::REJECTED], true)) {
-                $this->sendAdminPirepDiscord($pirep->fresh(), $new_status, $admin_comment);
+                $pirep = $this->pirepSvc->changeState($pirep, $new_status);
+
+                if (in_array($new_status, [PirepState::ACCEPTED, PirepState::REJECTED], true)) {
+                    $this->sendAdminPirepDiscord($pirep->fresh(), $new_status, $admin_comment);
+                }
             }
         }
 
         $pirep->refresh();
 
-        return view('admin.pireps.actions', ['pirep' => $pirep, 'on_edit_page' => false]);
+        return view('admin.pireps.actions', [
+            'pirep'                 => $pirep,
+            'on_edit_page'          => false,
+            'self_approval_blocked' => $self_approval_blocked,
+        ]);
     }
 
     private function sendAdminPirepDiscord(Pirep $pirep, int $state, string $comment): void
