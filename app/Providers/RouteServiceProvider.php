@@ -114,6 +114,7 @@ class RouteServiceProvider extends ServiceProvider
                 ]);
 
                 Route::get('pireps/{id}', 'PirepController@show')->name('pireps.show');
+                Route::get('pireps/{id}/airspace-map', 'PirepController@airspaceMap')->name('pireps.airspace_map');
 
                 Route::get('profile/acars', 'ProfileController@acars')->name('profile.acars');
                 Route::get('profile/regen_apikey', 'ProfileController@regen_apikey')->name('profile.regen_apikey');

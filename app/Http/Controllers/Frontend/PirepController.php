@@ -12,6 +12,7 @@ use App\Models\Enums\PirepState;
 use App\Models\Fare;
 use App\Models\Pirep;
 use App\Models\PirepAiFeedback;
+use App\Models\PirepAirspaceReport;
 use App\Models\PirepFare;
 use App\Models\SimBrief;
 use App\Models\User;
@@ -225,6 +226,8 @@ class PirepController extends Controller
         // PIREPs, donde no se usa.
         $aiFeedback = PirepAiFeedback::where('pirep_id', $pirep->id)->first();
 
+        $airspaceReport = PirepAirspaceReport::where('pirep_id', $pirep->id)->first();
+
         return view('pireps.show', [
             'pirep'           => $pirep,
             'map_features'    => $map_features,
@@ -232,7 +235,31 @@ class PirepController extends Controller
             'altitudeProfile' => $altitudeProfile,
             'logData'         => $logData,
             'aiFeedback'      => $aiFeedback,
+            'airspaceReport' => $airspaceReport,
         ]);
+    }
+
+    /**
+     * Mapa de la incursion de espacio aereo del PIREP (PNG privado).
+     *
+     * Solo el dueno del PIREP o alguien con permiso de PIREPs puede verlo.
+     */
+    public function airspaceMap(string $id)
+    {
+        $pirep = Pirep::find($id);
+
+        abort_if(empty($pirep), 404);
+
+        $allowed = Auth::check()
+            && (Auth::id() === $pirep->user_id || Auth::user()->ability('admin', 'pireps'));
+
+        abort_unless($allowed, 403);
+
+        $report = PirepAirspaceReport::where('pirep_id', $pirep->id)->first();
+
+        abort_if($report === null || empty($report->image_path) || !is_file($report->image_path), 404);
+
+        return response()->file($report->image_path, ['Content-Type' => 'image/png']);
     }
 
     /**

@@ -15,6 +15,8 @@
     </div>
   @endif
 
+  @include('components.pirep-airspace-report')
+
   <div class="row">
     <div class="col-sm-8">
       <h2>{{ $pirep->ident }} : {{ $pirep->dpt_airport_id }} to {{ $pirep->arr_airport_id }}</h2>

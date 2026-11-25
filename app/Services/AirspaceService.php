@@ -149,6 +149,46 @@ class AirspaceService extends Service
     }
 
     /**
+     * Busca un area por nombre (prefijo) entre las cacheadas, pidiendo las celdas
+     * de los puntos si aun no estuviera. Devuelve la entrada completa de la cache.
+     *
+     * @param  array<int, array{lat: float, lon: float}> $points
+     * @return array<string, mixed>|null
+     */
+    public function areaNamed(string $needle, array $points): ?array
+    {
+        $needle = strtoupper(trim($needle));
+        $needle = preg_replace('/^(RESTRICTED|PROHIBITED|DANGER)\s+/', '', $needle) ?? $needle;
+
+        $find = function () use ($needle) {
+            foreach ($this->areas as $name => $a) {
+                $n = strtoupper($name);
+                if ($n === $needle || str_starts_with($n, $needle.' ') || str_starts_with($n, $needle.'/') || str_starts_with($n, $needle.' -')) {
+                    return $a;
+                }
+            }
+
+            return null;
+        };
+
+        if ($found = $find()) {
+            return $found;
+        }
+
+        foreach ($points as $p) {
+            $key = floor($p['lat'] / self::CELL).','.floor($p['lon'] / self::CELL);
+            if (!isset($this->cells[$key])) {
+                $this->fetchCell($key);
+            }
+            if ($found = $find()) {
+                return $found;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Navlog del cliente v1: "IDENT,lat,lon,alt;IDENT,lat,lon,alt;..."
      *
      * Se tolera ademas el tramo sin ident ("lat,lon,alt") y las lineas vacias o mal formadas

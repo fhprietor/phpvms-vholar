@@ -545,6 +545,17 @@ class PirepService extends Service
         }
 
         $pirep->save();
+
+        // Informe automatico de la incursion (mapa + evidencia + resumen IA) para el
+        // piloto y el revisor. Va en cola: dibujar el mapa y llamar a la IA tarda
+        // segundos y esto corre dentro del request del cliente ACARS.
+        if ($airspace_violation !== null) {
+            try {
+                \App\Jobs\GenerateAirspaceReport::dispatch($pirep->id);
+            } catch (\Throwable $e) {
+                Log::warning('No se pudo encolar el informe de espacio aereo: '.$e->getMessage());
+            }
+        }
     }
 
     /**
