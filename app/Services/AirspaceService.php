@@ -172,7 +172,7 @@ class AirspaceService extends Service
         };
 
         if ($found = $find()) {
-            return $found;
+            return $this->applyOverride($found);
         }
 
         foreach ($points as $p) {
@@ -181,11 +181,63 @@ class AirspaceService extends Service
                 $this->fetchCell($key);
             }
             if ($found = $find()) {
-                return $found;
+                return $this->applyOverride($found);
             }
         }
 
         return null;
+    }
+
+    /**
+     * Sustituye la geometria por la oficial cuando hay una correccion en
+     * config/airspace_overrides.php (ver el comentario de ese fichero).
+     *
+     * @param  array<string, mixed> $area
+     * @return array<string, mixed>
+     */
+    private function applyOverride(array $area): array
+    {
+        foreach ((array) config('airspace_overrides', []) as $prefix => $fix) {
+            if (!str_starts_with(strtoupper((string) $area['name']), strtoupper((string) $prefix))) {
+                continue;
+            }
+
+            if (isset($fix['center'], $fix['radius_nm'])) {
+                $area['rings'] = [$this->circleRing((float) $fix['center'][0], (float) $fix['center'][1], (float) $fix['radius_nm'])];
+            }
+
+            if (isset($fix['lower'])) {
+                $area['lower'] = (string) $fix['lower'];
+            }
+
+            if (isset($fix['upper'])) {
+                $area['upper'] = (string) $fix['upper'];
+            }
+
+            $area['corrected'] = true;
+
+            return $area;
+        }
+
+        return $area;
+    }
+
+    /**
+     * @return array<int, array{0: float, 1: float}> [lon, lat]
+     */
+    private function circleRing(float $lat, float $lon, float $radiusNm, int $points = 72): array
+    {
+        $ring = [];
+
+        for ($i = 0; $i <= $points; $i++) {
+            $angle = 2 * M_PI * $i / $points;
+            $ring[] = [
+                $lon + ($radiusNm / 60) * sin($angle) / max(0.01, cos(deg2rad($lat))),
+                $lat + ($radiusNm / 60) * cos($angle),
+            ];
+        }
+
+        return $ring;
     }
 
     /**
