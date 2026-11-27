@@ -4,13 +4,14 @@
 
 @php
     $guard = fn (string $name) => \Illuminate\Support\Facades\Route::has($name) ? route($name) : null;
-    $link = function (string $name, string $text, string $class = '') use ($guard) {
+    $link = function (string $name, string $text) use ($guard) {
         $url = $guard($name);
 
         return $url
-            ? '<a href="'.e($url).'" class="'.e($class).'" style="color:var(--vh-info);">'.e($text).'</a>'
+            ? '<a href="'.e($url).'" style="color:var(--vh-info);">'.e($text).'</a>'
             : e($text);
     };
+    $acarsGuide = $guard('vholar.briefing.acars');
 @endphp
 
 @section('content')
@@ -25,11 +26,11 @@
                     </h2>
                     <p class="mb-2" style="color: var(--vh-text);">
                         Bienvenido al sistema nuevo. No es una actualización de vaBase: es otra plataforma,
-                        con tu carrera de piloto en el centro. Este briefing te cuenta, en orden, lo que
-                        necesitas saber para volar aquí desde el primer día.
+                        con tu carrera de piloto en el centro. Este briefing te cuenta cómo funciona
+                        <strong>la plataforma</strong> y dónde tienes cada cosa.
                     </p>
                     <p class="mb-0 small" style="color: var(--vh-text-muted, #94A3B8);">
-                        Léelo una vez completo. Después vuelve a la sección que necesites: está pensado para consultarse.
+                        El <strong>cliente ACARS</strong> tiene su propia guía: aquí no repetimos lo que ya está allí.
                     </p>
                 </div>
             </div>
@@ -47,12 +48,57 @@
                 </div>
             </div>
 
+            {{-- REPARTO DE DOCUMENTOS --}}
+            <div class="card vholar-card mb-4">
+                <div class="card-body">
+                    <h5 class="mb-3" style="color: var(--vh-text);">Dos documentos, cada uno con lo suyo</h5>
+                    <div class="row g-3">
+                        <div class="col-12 col-md-6">
+                            <div class="h-100 p-3 rounded" style="border: 1px solid var(--vh-border, rgba(255,255,255,.12));">
+                                <div class="fw-semibold" style="color: var(--vh-text);">
+                                    <i class="bi bi-globe2 me-1" style="color: var(--vh-info);"></i> Este briefing · la plataforma
+                                </div>
+                                <div class="small mt-1" style="color: var(--vh-text-muted, #94A3B8);">
+                                    Carrera (horas, rango, XP, habilitaciones), economía y billetera, pasaporte,
+                                    formación OM-A, asignaciones y las reglas del servidor: presentación del PIREP,
+                                    aprobación y espacio aéreo. <strong>Estás aquí.</strong>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            @if($acarsGuide)
+                                <a href="{{ $acarsGuide }}" class="d-block h-100 p-3 rounded text-decoration-none"
+                                   style="border: 1px solid var(--vh-border, rgba(255,255,255,.12));">
+                            @else
+                                <div class="h-100 p-3 rounded" style="border: 1px solid var(--vh-border, rgba(255,255,255,.12));">
+                            @endif
+                                <div class="fw-semibold" style="color: var(--vh-text);">
+                                    <i class="bi bi-airplane-engines me-1" style="color: var(--vh-info);"></i>
+                                    Guía del cliente ACARS · vmsOpenAcars
+                                </div>
+                                <div class="small mt-1" style="color: var(--vh-text-muted, #94A3B8);">
+                                    Requisitos e instalación (FSUIPC/XUIPC), login y ajustes, Flight Planner,
+                                    SimBrief, fases del vuelo, mapa, OSD, RAAS, scoring, LOGBOOK y solución de problemas.
+                                    @if($acarsGuide)
+                                        <span style="color: var(--vh-info);">Abrir la guía →</span>
+                                    @endif
+                                </div>
+                            @if($acarsGuide)
+                                </a>
+                            @else
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             {{-- ÍNDICE --}}
             <div class="card vholar-card mb-4">
                 <div class="card-body py-2">
                     <div class="d-flex flex-wrap gap-3 small">
                         <a href="#primeros-pasos" style="color:var(--vh-info);">1 · Primeros pasos</a>
-                        <a href="#como-vuelas" style="color:var(--vh-info);">2 · Cómo vuelas</a>
+                        <a href="#como-vuelas" style="color:var(--vh-info);">2 · Cómo se mueve un vuelo</a>
                         <a href="#reglas" style="color:var(--vh-info);">3 · Reglas de oro</a>
                         <a href="#carrera" style="color:var(--vh-info);">4 · Tu carrera</a>
                         <a href="#economia" style="color:var(--vh-info);">5 · Tu economía</a>
@@ -69,45 +115,52 @@
                     <ul class="list-unstyled mb-0 mt-3">
                         <li class="mb-3">
                             <i class="bi bi-check-circle-fill me-2" style="color:var(--vh-success);"></i>
-                            <strong style="color:var(--vh-text);">Completa tu perfil.</strong>
-                            <span style="color:var(--vh-text);">Revisa tus datos, tu firma y tu clave de API en
+                            <strong style="color:var(--vh-text);">Tu cuenta y tu perfil.</strong>
+                            <span style="color:var(--vh-text);">Tus datos, tu firma y tu clave están en
                                 {!! $link('frontend.profile.index', 'tu perfil') !!}.</span>
                         </li>
                         <li class="mb-3">
                             <i class="bi bi-check-circle-fill me-2" style="color:var(--vh-success);"></i>
-                            <strong style="color:var(--vh-text);">Instala vmsOpenAcars.</strong>
-                            <span style="color:var(--vh-text);">La primera vez puedes entrar con tu usuario y contraseña:
-                                el sistema te entrega tu clave y a partir de ahí el cliente se conecta solo.
-                                No tienes que copiar nada a mano.</span>
+                            <strong style="color:var(--vh-text);">Tu clave de acceso.</strong>
+                            <span style="color:var(--vh-text);">La primera vez el cliente te pide usuario y contraseña
+                                y él se encarga de obtener y guardar tu clave; no tienes que copiar nada. Si algún día
+                                regeneras la clave en tu perfil, el cliente tendrá que volver a entrar.</span>
+                            @if($acarsGuide)
+                                <span class="small"><a href="{{ $acarsGuide }}#el-inicio-de-sesión-desde-la-100" style="color:var(--vh-info);">Detalle en la guía del cliente</a></span>
+                            @endif
                         </li>
                         <li class="mb-3">
                             <i class="bi bi-check-circle-fill me-2" style="color:var(--vh-success);"></i>
-                            <strong style="color:var(--vh-text);">Reserva un vuelo.</strong>
-                            <span style="color:var(--vh-text);">En {{-- --}}{!! $link('frontend.flights.index', 'Vuelos') !!} elige ruta y aeronave. Si el vuelo tiene tramos
-                                (ida y vuelta con escala), el sistema te pide haber volado el tramo anterior.</span>
+                            <strong style="color:var(--vh-text);">Si aún no tienes el cliente.</strong>
+                            <span style="color:var(--vh-text);">Requisitos, simuladores compatibles e instalación
+                                (FSUIPC/XUIPC) están en la guía del cliente.</span>
                         </li>
                         <li>
                             <i class="bi bi-check-circle-fill me-2" style="color:var(--vh-success);"></i>
-                            <strong style="color:var(--vh-text);">Despacha con SimBrief.</strong>
-                            <span style="color:var(--vh-text);">El botón de despacho genera el plan en SimBrief con tu avión,
-                                ruta y nivel de crucero. Desde ahí, a volar.</span>
+                            <strong style="color:var(--vh-text);">Reserva y despacha.</strong>
+                            <span style="color:var(--vh-text);">Puedes reservar desde
+                                {!! $link('frontend.flights.index', 'Vuelos') !!} en la web o desde el Flight Planner
+                                del cliente. El despacho con SimBrief y el nivel de crucero los prepara el sistema.</span>
                         </li>
                     </ul>
                 </div>
             </div>
 
-            {{-- 2. CÓMO VUELAS --}}
+            {{-- 2. CÓMO SE MUEVE UN VUELO --}}
             <div class="card vholar-card mb-4" id="como-vuelas">
                 <div class="card-body">
-                    <h4 style="color:var(--vh-text);"><i class="bi bi-2-circle me-2" style="color:var(--vh-info);"></i>Cómo vuelas: el ciclo completo</h4>
+                    <h4 style="color:var(--vh-text);"><i class="bi bi-2-circle me-2" style="color:var(--vh-info);"></i>Cómo se mueve un vuelo</h4>
+                    <p class="mb-2 small" style="color:var(--vh-text-muted, #94A3B8);">
+                        Lo que hace la plataforma. El paso a paso dentro del cliente (login, Flight Planner,
+                        SimBrief, START, fases y SEND PIREP) está en su guía, sección 4.
+                    </p>
                     <div class="row g-3 mt-1">
                         @foreach([
-                            ['search', 'Reserva', 'Eliges vuelo y aeronave. El avión queda bloqueado para ti.'],
-                            ['file-earmark-text', 'Despacho', 'SimBrief genera el plan; el sistema revisa la ruta y los espacios aéreos.'],
-                            ['airplane', 'Prefile', 'El cliente avisa del inicio del vuelo: aquí empieza el seguimiento ACARS.'],
-                            ['send-check', 'Presentación', 'Al aterrizar, el PIREP se envía con la telemetría y se calcula la puntuación.'],
+                            ['search', 'Reserva', 'Eliges vuelo y aeronave: el avión queda bloqueado para ti. Si el vuelo tiene tramos, el anterior debe estar aceptado.'],
+                            ['file-earmark-text', 'Despacho y prefile', 'SimBrief prepara el plan; el sistema revisa la ruta contra los espacios aéreos y avisa. El cliente hace el prefile.'],
+                            ['send-check', 'Presentación', 'Al aterrizar llega el PIREP con la telemetría: se calcula la puntuación y queda aceptado o en revisión.'],
                         ] as [$icon, $title, $text])
-                            <div class="col-12 col-md-6 col-xl-3">
+                            <div class="col-12 col-md-4">
                                 <div class="h-100 p-3 rounded" style="border:1px solid var(--vh-border, rgba(255,255,255,.12));">
                                     <i class="bi bi-{{ $icon }} fs-4" style="color:var(--vh-info);"></i>
                                     <div class="fw-semibold mt-2" style="color:var(--vh-text);">{{ $title }}</div>
@@ -116,10 +169,6 @@
                             </div>
                         @endforeach
                     </div>
-                    <p class="mt-3 mb-0 small" style="color:var(--vh-text-muted, #94A3B8);">
-                        <i class="bi bi-info-circle"></i>
-                        Los vuelos con escala se vuelan como tramos separados: cada tramo termina donde empieza el siguiente.
-                    </p>
                 </div>
             </div>
 
@@ -132,14 +181,14 @@
                         <p class="mb-3" style="color:var(--vh-text);">
                             Si tu ruta cruza un área restringida o prohibida, el sistema te avisa <strong>antes de despegar</strong>.
                             Si vuelas igual, el PIREP va a <strong>revisión</strong> (no se auto-aprueba) y queda constancia de que fuiste advertido.
-                            Corregir el plan a tiempo es siempre la mejor opción.
+                            Corregir el plan a tiempo es siempre la mejor opción. El aviso en vuelo lo pinta el cliente (guía del cliente, sección 8).
                         </p>
 
                         <h6 style="color:var(--vh-text);"><i class="bi bi-speedometer2 me-2" style="color:var(--vh-info);"></i>Puntuación y análisis</h6>
                         <p class="mb-3" style="color:var(--vh-text);">
                             El cliente registra la telemetría y el sistema calcula bonificaciones y penalizaciones.
                             Recibirás un análisis del instructor (IA) de tu vuelo con lo que hiciste bien y qué mejorar.
-                            Es orientativo: no cambia el estado del PIREP.
+                            Es orientativo: no cambia el estado del PIREP. Los criterios de scoring están en la guía del cliente, sección 5.
                         </p>
 
                         <h6 style="color:var(--vh-text);"><i class="bi bi-person-check me-2" style="color:var(--vh-info);"></i>Aprobación</h6>
@@ -247,6 +296,7 @@
                                     ['vholar.passport', 'Pasaporte', 'Países, aeropuertos y sellos'],
                                     ['vmsopenops.assignments.index', 'Asignaciones', 'Tu programa del mes'],
                                     ['vholar.learning.index', 'Formación', 'Cursos y evaluaciones del OM-A'],
+                                    ['vholar.briefing.acars', 'Guía del cliente ACARS', 'Manual de vmsOpenAcars'],
                                     ['frontend.profile.index', 'Perfil', 'Datos, firma y clave de API'],
                                 ] as [$route, $name, $desc])
                                     @if($guard($route))
