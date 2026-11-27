@@ -20,6 +20,8 @@
                 </div>
             @endif
 
+            @include('layouts.vholar.widgets.welcome')
+
             {{-- TOP BAR WITH BOXES --}}
             <div class="row mb-4">
                 <div class="col-6 col-md-3">
