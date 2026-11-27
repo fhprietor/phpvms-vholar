@@ -34,6 +34,19 @@
                 </div>
             </div>
 
+            {{-- NOTA DE ACTUALIZACIÓN --}}
+            <div class="card vholar-card mb-4" style="border-color: var(--vh-info); background: var(--vh-info-soft, rgba(96,165,250,.10));">
+                <div class="card-body py-3">
+                    <p class="mb-0" style="color: var(--vh-text);">
+                        <i class="bi bi-info-circle me-2" style="color: var(--vh-info);"></i>
+                        <strong>Nota de actualización:</strong> El OM-A hace referencia a la plataforma anterior
+                        «crewsystem» y al cliente ACARS «FDA-ACARS». Ambos han sido reemplazados por la plataforma
+                        actual (Vholar / phpVMS) y por vmsOpenAcars respectivamente. Este Briefing del Piloto
+                        refleja el estado actual del sistema.
+                    </p>
+                </div>
+            </div>
+
             {{-- ÍNDICE --}}
             <div class="card vholar-card mb-4">
                 <div class="card-body py-2">
