@@ -1,6 +1,6 @@
 @extends('app')
 
-@section('title', 'Guía del cliente ACARS · vmsOpenAcars')
+@section('title', $title)
 
 @section('content')
     <div class="row">
@@ -10,16 +10,18 @@
                     <div class="flex-grow-1">
                         <h2 class="mb-1" style="color: var(--vh-text);">
                             <i class="bi bi-airplane-engines me-2" style="color: var(--vh-info);"></i>
-                            Guía del cliente ACARS · vmsOpenAcars
+                            {{ $title }}
                         </h2>
-                        <p class="mb-0 small" style="color: var(--vh-text-muted, #94A3B8);">
-                            Documento del equipo de vmsOpenAcars (versión 1.0.3). Se reproduce aquí como referencia;
-                            la versión oficial es la que publica su equipo.
-                        </p>
+                        <p class="mb-0 small" style="color: var(--vh-text-muted, #94A3B8);">{{ $note }}</p>
                     </div>
-                    <a href="{{ route('vholar.briefing') }}" class="btn btn-sm btn-outline-secondary">
-                        <i class="bi bi-arrow-left"></i> Volver al briefing
-                    </a>
+                    <div class="d-flex flex-wrap gap-2">
+                        @foreach($links ?? [] as $l)
+                            <a href="{{ $l['url'] }}" class="btn btn-sm btn-outline-secondary">{{ $l['label'] }}</a>
+                        @endforeach
+                        <a href="{{ route('vholar.briefing') }}" class="btn btn-sm btn-outline-secondary">
+                            <i class="bi bi-arrow-left"></i> Volver al briefing
+                        </a>
+                    </div>
                 </div>
             </div>
 

@@ -111,6 +111,9 @@
                             <li><a class="dropdown-item" href="{{ url('/page/oma') }}"><i class="bi bi-file-text"></i> OM-A</a></li>
                             @if (brand()->feature('briefing'))
                                 <li><a class="dropdown-item" href="{{ route('vholar.briefing') }}"><i class="bi bi-journal-richtext"></i> Briefing del Piloto</a></li>
+                                @if (Route::has('vholar.briefing.acars'))
+                                    <li><a class="dropdown-item" href="{{ route('vholar.briefing.acars') }}"><i class="bi bi-airplane-engines"></i> Guía del cliente ACARS</a></li>
+                                @endif
                             @endif
                             @if (Route::has('vholar.learning.index'))
                                 <li>

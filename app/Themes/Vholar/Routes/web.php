@@ -18,6 +18,12 @@ Route::middleware(['web', 'auth'])->group(function () {
     Route::get('passport', [PassportController::class, 'index'])->name('vholar.passport');
     Route::get('pilot-briefing', fn () => view('vholar::briefing'))->name('vholar.briefing');
 
+    // Documentos del cliente ACARS (del equipo de vmsOpenAcars), alojados en la web.
+    Route::get('pilot-briefing/acars', [\App\Http\Controllers\Vholar\PilotDocsController::class, 'acars'])
+        ->name('vholar.briefing.acars');
+    Route::get('pilot-briefing/acars/primeros-pasos', [\App\Http\Controllers\Vholar\PilotDocsController::class, 'primerosPasos'])
+        ->name('vholar.briefing.acars.primeros_pasos');
+
     // Guia del usuario del cliente ACARS (documento del equipo de vmsOpenAcars).
     // Se renderiza desde docs/vmsopenacars/BRIEFING-ACARS.md; no es contenido de usuario.
     Route::get('pilot-briefing/acars', function () {

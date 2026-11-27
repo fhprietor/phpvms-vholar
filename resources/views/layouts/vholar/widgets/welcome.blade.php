@@ -74,6 +74,13 @@
                 Nuevo en VHOLAR: lee el
                 <a href="{{ route('vholar.briefing') }}" style="color: var(--vh-info);">briefing del piloto</a>
                 (qué tienes aquí, cómo se vuela y las reglas de oro).
+                @if($guard('vholar.briefing.acars'))
+                    · <i class="bi bi-airplane-engines"></i>
+                    <a href="{{ route('vholar.briefing.acars') }}" style="color: var(--vh-info);">Guía del cliente ACARS</a>
+                    @if($guard('vholar.briefing.acars.primeros_pasos'))
+                        y <a href="{{ route('vholar.briefing.acars.primeros_pasos') }}" style="color: var(--vh-info);">primeros pasos</a>
+                    @endif
+                @endif
             @endif
         </div>
     </div>
