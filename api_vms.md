@@ -9,6 +9,42 @@ Sistema de gestión de aerolíneas virtuales basado en Laravel 10. La API está 
 - **VmsOpenOps** (`/api/vmsopenops`) — operaciones de jumpseat y ferry
 - **Módulos varios** — stubs de ejemplo
 
+
+### `POST /api/auth/login` — primer arranque de un cliente
+
+Sin API key. El cliente ACARS lo usa **una vez**, en la instalación o cuando el
+piloto no tiene clave guardada: pide usuario/contraseña, recibe la `api_key` y a
+partir de ahí usa `X-API-KEY`.
+
+```http
+POST /api/auth/login
+Content-Type: application/json
+
+{"login": "piloto@ejemplo.com", "password": "********"}
+```
+
+`login` acepta el **email** o el **pilot_id** (también el formato `VHR017`).
+`email` y `pilot_id` valen como alias del campo `login`.
+
+```json
+{
+  "api_key": "9f2c...40 hex...",
+  "created": false,
+  "user": {"id": "…", "pilot_id": "17", "ident": "VHR017", "name": "…",
+           "email": "…", "airline_id": "…", "rank": "Captain", "state": 1}
+}
+```
+
+- **`created`**: `true` si el piloto no tenía `api_key` y se ha generado ahora;
+  `false` si ya existía (se devuelve la misma, **no se rota**).
+- Solo cuentas **ACTIVE** u **ON_LEAVE** (igual que `api.auth`).
+- Errores: `400` validación, `401` credenciales, `403` cuenta no activa,
+  `429` demasiados intentos (10 fallos por cuenta en 15 min, más `throttle:10,1`
+  por IP).
+- La contraseña y la clave **no** se registran en los logs.
+- Requiere HTTPS: la respuesta entrega una credencial de larga vida.
+- Si el piloto **regenera** su clave en el perfil, el cliente deja de conectar y
+  tiene que volver a pasar por este login.
 ---
 
 ## Autenticación
@@ -16,6 +52,7 @@ Sistema de gestión de aerolíneas virtuales basado en Laravel 10. La API está 
 | Tipo | Método |
 |---|---|
 | **api.auth** | API Key via header `X-API-KEY: <api_key>` (o `Authorization: <api_key>`, **sin** `Bearer`) |
+| **login** | `POST /api/auth/login` con usuario/contraseña: entrega la `api_key` (y la crea si el piloto no tenía) |
 | **SCAuth** | smartCARS 3 usa su propio middleware y sistema de sesión |
 | **x-service-key** | DisposableBasic/Special usan header `x-service-key` para endpoints públicos |
 | **web + auth** | VmsOpenOps usa sesión web + cookie, no API token |

@@ -577,6 +577,13 @@ class RouteServiceProvider extends ServiceProvider
                 Route::get('news', 'NewsController@index');
                 Route::get('status', 'StatusController@status');
                 Route::get('version', 'StatusController@status');
+
+                // Primer arranque de un cliente ACARS: usuario/contrasena y se le
+                // entrega su api_key (se genera si no tenia). A partir de ahi, la
+                // api_key. Limitado por IP y con bloqueo por cuenta en el controlador.
+                Route::post('auth/login', 'AuthController@login')
+                    ->middleware('throttle:10,1')
+                    ->name('auth.login');
             });
 
             /*
