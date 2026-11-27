@@ -68,6 +68,13 @@
             @else
                 tu perfil.
             @endif
+            @if($guard('vholar.briefing'))
+                <br>
+                <i class="bi bi-journal-richtext"></i>
+                Nuevo en VHOLAR: lee el
+                <a href="{{ route('vholar.briefing') }}" style="color: var(--vh-info);">briefing del piloto</a>
+                (qué tienes aquí, cómo se vuela y las reglas de oro).
+            @endif
         </div>
     </div>
 </div>
